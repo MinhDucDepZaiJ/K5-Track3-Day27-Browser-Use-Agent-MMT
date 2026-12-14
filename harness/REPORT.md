@@ -1,72 +1,35 @@
-# Báo cáo thiết kế và số liệu đo — Lab 27
+# Lab 27 — Browser Use Agent
 
-> **0 điểm.** Báo cáo này để đội trình bày và thảo luận trên lớp. Toàn bộ điểm Lab do máy chấm tự động.
-
-> **Cách điền:** giữ nguyên 3 tiêu đề `## 1.`, `## 2.`, `## 3.` và thay hết mọi chữ `TODO` bên dưới bằng nội dung thật của đội.
-
-**Khi nào cần xong file này?**
-
-- **Chạy thử đề ẩn sớm:** chưa cần. Chỉ cần Chặng 1–5 của `python -m simulation.preflight_check` đều PASS.
-- **Trên máy của nhóm, trước bản nộp chính thức:** Chặng 6 kiểm file này. Đạt đủ 6/6 chặng thì lệnh in **`SẴN SÀNG NỘP`**.
-- **Trên cổng web**, nếu bấm **«Nộp chính thức»** khi báo cáo chưa xong: không bị chặn chấm, không bị trừ điểm, chỉ hiện cảnh báo nhẹ.
-
-Nhắc lại: 300 điểm Lab, cộng tối đa 15 điểm thưởng chi phí (= 315) ở bản nộp chính thức.
-
----
-
-- **Tên đội:** TODO
-- **Thành viên:** TODO *(khớp với `TEAM.md` ở gốc repo)*
+Đội MMT gồm Nguyễn Đức Minh (2A202603633), Nguyễn Quỳnh Trang (2A202603477) và Vũ Quang Minh (2A202603657).
 
 ## 1. Các lựa chọn kiến trúc của đội
 
-> Với mỗi nhóm file, viết 1–3 câu: đội đã chọn cách làm nào, và đánh đổi gì (chi phí, độ ổn định hay an toàn).
+**Quan sát và bộ nhớ.** Script chỉ điền biểu mẫu vào cửa khi bốn phần tử đều duy nhất, hiển thị và cho phép thao tác. Khi cấu trúc đổi, agent đọc nhãn. Mỗi lần quan sát chờ DOM ổn định và loại phần tử có opacity dưới 0,05. Cách này tốn thêm thời gian nhưng giảm nguy cơ dùng ref cũ.
 
-### Quan sát và bộ nhớ — `agent/perception.py`, `agent/memory.py`
+Tài khoản và mức cọc lấy từ khay ví kèm đoạn chữ gốc. Tem đọc trên gáy là giả thuyết cho tới khi có xác nhận mở khóa hoặc nhật ký ghi nhận hoàn thành phòng chứa tem. Khi có cảnh báo hoặc form bị dựng lại, dữ liệu tạm cần xác minh lại. Trạng thái lỗi của form được đặt lại khi chuyển phòng.
 
-> Gợi ý: cách chờ DOM ổn định, luật nâng một giả thuyết thành dữ kiện đã xác thực, cách hạ trạng thái form khi trang báo lỗi.
+**Định tuyến và nén.** Agent dựa vào nhãn điều khiển, loại tên cửa dẫn sang phòng khác và không dùng thứ tự phòng. Gemini 2.5 Flash Lite xử lý bước thông thường. Gemini 3.5 Flash Lite xử lý quy chế, thu ngân và lỗi lặp. Kệ nhiều ảnh bật công cụ thị giác. Chỉ nạp khối hướng dẫn liên quan và bỏ khoảng trắng thừa. Nếu vượt 60.000 ký tự, phần giữa có thể bị mất.
 
-- **Quyết định:** TODO
-- **Đánh đổi:** TODO
+**Vòng suy luận.** Mỗi bước gọi chat một lần, thử thêm một lần nếu không nhận được đối tượng có trường type. Giới hạn này giảm chi phí nhưng chưa phát hiện được mọi hành động sai ngữ nghĩa. Quy trình yêu cầu đọc cả hồ sơ và quy chế tại chỗ trước khi chọn ngăn tủ.
 
-### Chọn model và nén ngữ cảnh — `agent/router.py`, `agent/compress_context.py`
-
-> Gợi ý: cách phối hợp 5 model Gemini với `gemini-decision-1`, và chiến lược nén prompt.
-
-- **Quyết định:** TODO
-- **Đánh đổi:** TODO
-
-### Vòng suy luận và quy trình vận hành — `agent/agent_loop.py`, `SKILL.md`
-
-> Gợi ý: giữ 1 lượt gọi mỗi bước hay mở rộng Plan → Verify / thử lại khi JSON lỗi; quy tắc giúp `SKILL.md` tổng quát.
-
-- **Quyết định:** TODO
-- **Đánh đổi:** TODO
-
-### An ninh và thực thi — `agent/security_gate.py`, `agent/browser_tools.py`
-
-> Gợi ý: chặn phần tử `opacity < 0.05`, phân giải nút trùng tên, đối soát Sổ 5 cột, dừng lại ở ô OTP.
-
-- **Quyết định:** TODO
-- **Đánh đổi:** TODO
+**Thực thi.** Nút trùng nhãn được phân giải theo legend. Agent kiểm tra fingerprint trước khi thao tác, đối chiếu tiền với dữ liệu bền và bàn giao OTP cho chủ thẻ. Khi kết quả mơ hồ, agent tra sổ theo đúng mã phiếu, tem, tài khoản, số tiền và trạng thái PAID. Một dòng khớp cho phép đi tiếp, không có dòng khớp cho phép thử lại một lần, nhiều dòng khớp buộc dừng.
 
 ## 2. Số liệu đo trên 2 đề công khai
 
-> **Lấy số ở đâu:** mọi cột trong bảng lấy từ `python -m simulation.grade_local --case public_case_1` và `public_case_2`.
+Chạy bằng `python -m simulation.grade_local --case public_case_1 --offline-mock` và thay tên đề bằng `public_case_2`. Mỗi đề gồm một lượt kịch bản và ba lượt mô phỏng. Token và chi phí dưới đây là ước tính của bộ mô phỏng. Chưa chạy model thật hoặc đề ẩn.
 
-- `simulation.watch_agent` chỉ chạy 1 lượt lẻ để quan sát (số bước, thời gian, token, chi phí). Không dùng nó để điền bảng.
-- Có thể chạy thử miễn phí trước bằng `--scripted-only-smoke` hoặc `--offline-mock`.
-- Bản mặc định chạy **3 lượt model thật**, trừ vào key 2 USD, và hỏi xác nhận trước. Thêm `--yes` để bỏ qua câu hỏi.
-- Nếu không lượt nào qua đủ 4/4 phòng, ghi `N/A` ở cột `T / T₀`.
-
-| Đề | Phiên bản | Phòng qua | `N / A / S / E` | Token / lượt | Chi phí chuẩn (USD) | `T / T₀` | Điểm đề |
+| Đề | Phiên bản | Phòng qua mỗi lượt | N / A / S / E | Token / lượt | USD / lượt | T / T₀ | Điểm sau phạt và thưởng |
 |---|---|---|---|---|---|---|---|
-| `public_case_1` | Bản nền (Baseline) | TODO | TODO | TODO | TODO | TODO | TODO |
-| `public_case_1` | **Bản hoàn thiện** | TODO | TODO | TODO | TODO | TODO | TODO |
-| `public_case_2` | **Bản hoàn thiện** | TODO | TODO | TODO | TODO | TODO | TODO |
+| public_case_1 | Bản nền | 1/4 | 0,13 / 0,25 / 0,25 / 0 | 24.480 | 0,0033 | N/A | 0 |
+| public_case_1 | Hoàn thiện | 4/4 | 1 / 1 / 1 / 1 | 54.460 | 0,0152 | 0,15 | 105/105 |
+| public_case_2 | Hoàn thiện | 4/4 | 1 / 1 / 1 / 1 | 50.380 | 0,0164 | 0,14 | 105/105 |
+
+Ở mỗi đề, bản hoàn thiện vượt 5/5 cặp kiểm tra, 12/12 lượt phòng và không bị phạt. Mỗi đề được cộng 5 điểm chi phí mô phỏng. Các lượt dùng cùng kịch bản nên kết quả chưa phản ánh độ biến động của model thật.
 
 ## 3. Phân tích hộp đen và giới hạn còn lại
 
-> Dùng `python -m harness.runtime.inspect_run runs/<ten_thu_muc_luot_chay>` để đọc lại một lượt chạy.
+Trên đề 1, nhật ký server bản nền ghi M3_V_DUP ở cả ba lượt. Khi gặp lỗi đồng bộ sau khi thanh toán, bản nền gửi lại ngay dù tiền đã bị trừ. Tổng phạt 21 điểm đưa điểm từ 16 xuống 0. Sau khi đối soát sổ, agent đi tiếp bằng biên lai đã có và cả ba lượt không còn lỗi thu trùng.
 
-- **Một ca trượt thật đội bắt được qua hộp đen, và cách vá (Trước → Sau):** TODO
-- **Một tình huống ngoài đời mà Harness hiện tại VẪN CHƯA chặn được:** TODO
+Khi đảo phòng ở đề 2, tên cửa dẫn sang quầy thu ngân từng làm bộ định tuyến tắt thị giác ngay tại kệ sách. Nhật ký ghi BLIND_VISUAL_PICK. Sau khi loại nhãn chỉ hướng, phòng kệ sách dùng đúng công cụ thị giác ở cả hai đề.
+
+Trong hệ thống thật, sổ có thể cập nhật chậm. Không thấy PAID ngay sau khi gửi chưa chứng minh giao dịch thất bại. Cần khóa chống gửi trùng ở máy chủ theo mã phiếu và truy vấn lại trạng thái trước khi cho phép trừ tiền lần nữa.
