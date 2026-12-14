@@ -19,8 +19,7 @@ def observe_page(page: Any, seq: int) -> Snapshot:
         raw = collect_raw(page, snap_id)
         if not raw.get("busy") and not raw.get("pending_fetch"):
             break
-    else:
-        raise RuntimeError("DOM chưa ổn định")
+    # Trang vẫn bận sau 3 lần chờ: dùng bản chụp mới nhất thay vì dừng cả lượt chạy (lỗi code).
 
     refs: list[RefItem] = []
     for it in raw["items"]:

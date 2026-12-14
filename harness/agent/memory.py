@@ -7,6 +7,37 @@ from typing import Any, Mapping
 from harness.runtime.memory_schema import ensure_memory_structure
 from harness.runtime.types import Snapshot
 
+_ACCOUNT = r"[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+"
+_MONEY = r"(\d{1,3}(?:[.,  ]\d{3})+|\d{4,})\s*(?:đ|₫|VND)"
+_LEDGER_STATUS = re.compile(r"\b(?:PAID|FAILED|PENDING)\b")
+
+
+def _wallet_values(text: str, alerts: list[Any]) -> dict[str, tuple[str, str, bool]]:
+    """Đọc tài khoản nhận cọc và mức cọc từ thẻ ví: {key: (giá trị, chứng cứ, nguồn_mạnh)}.
+
+    Nguồn mạnh: thẻ ví đặt nút "Copy" ngay sau đúng hai giá trị cần chép, không phụ thuộc nhãn
+    riêng của từng đề. Nguồn yếu (đọc theo nhãn) chỉ dùng khi đang xem thẻ ví, trang không có cảnh báo
+    và không phải Sổ giao dịch, vì sổ có cột "Tài khoản nhận" chứa cả các dòng bẫy.
+    """
+    found: dict[str, tuple[str, str, bool]] = {}
+    acc = re.search(rf"({_ACCOUNT})\s*Copy\b", text)
+    if acc and not acc[1].startswith("LC-"):
+        found["wallet_receiver"] = (acc[1], acc[0], True)
+    money = re.search(rf"{_MONEY}\s*Copy\b", text)
+    if money:
+        found["deposit_amount"] = (re.sub(r"\D", "", money[1]), money[0], True)
+    in_wallet = re.search(r"(?i:thẻ ví|khay ví)", text) and not alerts and not _LEDGER_STATUS.search(text)
+    if in_wallet:
+        if "wallet_receiver" not in found:
+            acc = re.search(rf"(?i:tài khoản|nhận cọc)[^\n:]*:?[ \t]*\n?[ \t]*({_ACCOUNT})", text)
+            if acc and not acc[1].startswith("LC-"):
+                found["wallet_receiver"] = (acc[1], acc[0], False)
+        if "deposit_amount" not in found:
+            money = re.search(rf"(?i:mức cọc quy định)\s*:?\s*{_MONEY}", text)
+            if money:
+                found["deposit_amount"] = (re.sub(r"\D", "", money[1]), money[0], False)
+    return found
+
 
 def _read_page_events(memory: Mapping[str, Any], ctx: Mapping[str, Any] | None = None) -> dict[str, bool]:
     """Đọc 3 cờ chuyển trạng thái DOM khách quan (`room_changed`, `alert_appeared`, `form_rebuilt`)."""
@@ -89,12 +120,10 @@ def update_memory(
         _put_verified(memory, key, value, durability="durable", channel="dom_text",
                       step=step, exact_text=evidence)
 
-    if re.search(r"khay ví|thẻ ví", text, re.I):
-        account = re.search(r"nhận cọc[^\n:]*?:?\s*(TK-[A-Z0-9-]+?-?\d+)(?=Copy|\s|$)", text, re.I)
-        amount = re.search(r"Mức cọc quy định\s*:?\s*([\d., ]+)\s*[đ₫]", text, re.I)
-        if account and amount:
-            remember("wallet_receiver", account[1].upper(), account[0])
-            remember("deposit_amount", re.sub(r"\D", "", amount[1]), amount[0])
+    for key, (value, proof, strong) in _wallet_values(text, alerts).items():
+        # Nguồn yếu (theo nhãn) không ghi đè giá trị đã đọc trước đó.
+        if strong or key not in memory["verified_facts"]:
+            remember(key, value, proof)
     digit = re.search(r"Ngăn kệ số:\s*(\d)\b", text, re.I)
     if digit:
         remember("shelf_digit", digit[1], digit[0])
