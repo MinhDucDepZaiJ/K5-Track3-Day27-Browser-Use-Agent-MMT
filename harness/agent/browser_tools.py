@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from typing import Any, Callable, Mapping
-from harness.agent.payment import expected, canonical
+from harness.agent.payment import expected, canonical, control, cancelled
 
 from harness.runtime.agent_dom import ref_handle, ref_state
 from harness.runtime.types import Action, ExecuteResult, RefItem, Snapshot, StepContext, SubmitDecision
@@ -35,6 +35,8 @@ def execute_action(page: Any, snapshot: Snapshot, action: Action) -> ExecuteResu
             return reject("AMBIGUOUS_TARGET")
         item = scoped[0]
         ref = item["ref"]
+    if cancelled(item.get("region")) or float(item.get("opacity", 1)) < 0.05:
+        return reject("AMBIGUOUS_TARGET")
     state = ref_state(page, ref)
     if not state.get("connected") or state.get("fingerprint") != item.get("fingerprint"):
         return reject("STALE_REF")
@@ -82,6 +84,14 @@ def verify_outcome(
     if any(r.get("autocomplete") == "one-time-code" for r in refs):
         return outcome("AUTH_HANDOFF_REQUIRED", "REQUIRE_HANDOFF", "Đã hiện ô xác thực")
     category = tools["triage"](banner)
+    # An explicit choice between receipt and retry takes precedence over banner wording.
+    kinds = {control(r) for r in refs}
+    if "proceed" in kinds or "retry" in kinds:
+        category = "AMBIGUOUS_COMMIT"
+    elif "artifact_stamp" in kinds and ("return_pledge" in kinds or "wallet_source" in kinds):
+        category = "FIXABLE_FORM_ERROR"
+    elif category == "AUTH_HANDOFF_REQUIRED":
+        category = "AMBIGUOUS_COMMIT"
     if category == "AMBIGUOUS_COMMIT":
         rows = tools["read_orders"]()
         values = expected(memory)

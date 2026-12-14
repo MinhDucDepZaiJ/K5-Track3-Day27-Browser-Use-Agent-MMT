@@ -24,8 +24,10 @@ def select_model(snapshot: Snapshot, ctx: StepContext) -> ModelRoute:
                        for r in refs)
     cashier_marks = stamp_select or bool(re.search(r"THẺ VÍ|\b(?:PAID|FAILED)\b", text))
     password_input = any(str(r.get("input_type") or "").lower() == "password" for r in refs)
-    if has_otp_input or cashier_marks or any(w in labels for w in ("thu ngân", "khay ví", "thanh toán", "cọc", "giao dịch")):
-        section: str | None = "thu_ngan"
+    if visual and not stamp_select and not password_input:
+        section = "muc_luc"
+    elif has_otp_input or cashier_marks or any(w in labels for w in ("thu ngân", "khay ví", "thanh toán", "cọc", "giao dịch")):
+        section = "thu_ngan"
         visual = False
     elif any(w in labels for w in ("quy chế", "bao gói", "khí áp", "hồ sơ")):
         section = "khi_ap"

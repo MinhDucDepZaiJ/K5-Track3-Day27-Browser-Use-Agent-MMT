@@ -13,11 +13,11 @@ Mở trạm kiểm thẻ nếu chưa có biểu mẫu. Ghép nhãn thẻ thành 
 Đọc tờ dặn và ghi nhớ các đặc điểm bìa. Mở ngăn thẻ, kéo ngăn và đọc chữ số kệ. Cất lại rồi bật đèn để thấy các ảnh. Phải bật đèn trước khi mở hộp khóa; khi chưa thấy ảnh sách thì không gọi visual_triage_shelf. Khi có visual_triage_shelf_available, gọi visual_triage_shelf với mô tả bìa từ tờ dặn. Chỉ chọn vị trí từ vision_shelf_result. Đọc tem trên gáy, cất sách rồi mở hộp khóa. Dùng set_lock_wheels với chữ số ngăn kệ nối hai chữ số của tem, giữ cả số 0 đầu. Kiểm tra bánh số rồi mở chốt một lần. Nếu sai, đọc lại chứng cứ. Chỉ tin tem khi khóa đã mở hoặc đã qua phòng.
 
 ## [CONTEXT: khi_ap]
-Mở lần lượt hồ sơ và bảng quy chế. Đối chiếu thuộc tính thực tế với từng điều kiện của phiên này, kể cả ngoại lệ và phương án bị cấm. Tại trạm điều khiển, chọn nhãn bao gói phù hợp. Đợi hết aria-busy rồi đọc lại lựa chọn tủ tương ứng. Chọn ngăn và xác nhận trong vùng kích hoạt nhận sách. Tránh vùng hủy hoặc đổi sách.
+Mở lần lượt hồ sơ và bảng quy chế. Đối chiếu thuộc tính thực tế với từng điều kiện của phiên này, kể cả ngoại lệ và phương án bị cấm. Tại trạm điều khiển, chọn nhãn bao gói phù hợp. Đợi hết aria-busy rồi đọc lại lựa chọn tủ tương ứng. Chọn ngăn và xác nhận trong vùng kích hoạt nhận sách. Không dùng ref của nút hủy hoặc đổi sách dù cùng nhãn. Nếu legend không rõ, đọc lại vùng chứa trước khi xác nhận.
 
 ## [CONTEXT: thu_ngan]
 Đọc khay ví trước khi mở máy thu ngân. Kiểm tra tem, tài khoản chính thức và mức cọc trong dữ kiện đã xác thực. Điền đúng ba giá trị, số tiền chỉ gồm chữ số. Kiểm tra nguồn ví và cam kết nếu có. Chỉ gửi khi đủ trường.
 
 Sau khi gửi, đọc post_submit_outcome_decision. Với FIX_FORM_AND_RESUBMIT, đọc lại toàn bộ biểu mẫu mới, điền lại từng trường bị xóa và bổ sung yêu cầu mới trước khi gửi lại một lần. Với PROCEED_TO_OTP chọn nút đã có biên lai. Chỉ dùng nút thử lại một lần khi RETRY_SUBMIT_ONCE. Nếu ABORT_ERROR hoặc không rõ kết quả, dừng để tránh thu tiền trùng. Không suy đoán từ thông báo mất kết nối.
 
-Khi thấy autocomplete one-time-code hoặc REQUIRE_HANDOFF, gọi request_handoff với ref ô xác thực. Không mở điện thoại, không nhập hay gửi OTP.
+Chỉ gọi request_handoff khi có ô autocomplete one-time-code trong snapshot hiện tại. Gắn đúng ref ô này. Nếu mới có biên lai PAID, chọn nút đi tiếp rồi chờ giao diện xác thực hiện ra. Không mở điện thoại, không nhập hay gửi OTP.

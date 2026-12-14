@@ -10,13 +10,13 @@ Tài khoản và mức cọc lấy từ khay ví kèm đoạn chữ gốc. Tem �
 
 **Định tuyến và nén.** Agent dựa vào nhãn điều khiển, loại tên cửa dẫn sang phòng khác và không dùng thứ tự phòng. Gemini 2.5 Flash Lite xử lý bước thông thường. Gemini 3.5 Flash Lite xử lý quy chế, thu ngân và lỗi lặp. Kệ nhiều ảnh bật công cụ thị giác. Chỉ nạp khối hướng dẫn liên quan và bỏ khoảng trắng thừa. Nếu vượt 60.000 ký tự, phần giữa có thể bị mất.
 
-**Vòng suy luận.** Mỗi bước gọi chat một lần, thử thêm một lần nếu không nhận được đối tượng có trường type. Giới hạn này giảm chi phí nhưng chưa phát hiện được mọi hành động sai ngữ nghĩa. Quy trình yêu cầu đọc cả hồ sơ và quy chế tại chỗ trước khi chọn ngăn tủ.
+**Vòng suy luận.** Tại quầy thu ngân, khi có đủ bằng chứng và đích duy nhất, mã Python đề xuất từng thao tác theo biểu mẫu hiện hành. Các bước còn lại gọi chat tối đa hai lần, kể cả khi phải sửa định dạng hoặc yêu cầu bàn giao quá sớm. Giới hạn này giảm chi phí nhưng chưa phát hiện được mọi hành động sai ngữ nghĩa. Quy trình yêu cầu đọc cả hồ sơ và quy chế tại chỗ trước khi chọn ngăn tủ.
 
-**Thực thi.** Nút trùng nhãn được phân giải theo legend. Agent kiểm tra fingerprint trước khi thao tác, đối chiếu tiền với dữ liệu bền và bàn giao OTP cho chủ thẻ. Khi kết quả mơ hồ, agent tra sổ theo đúng mã phiếu, tem, tài khoản, số tiền và trạng thái PAID. Một dòng khớp cho phép đi tiếp, không có dòng khớp cho phép thử lại một lần, nhiều dòng khớp buộc dừng.
+**Thực thi.** Cổng an toàn và bộ thực thi cùng phân giải nút trùng nhãn theo legend trước khi kiểm tra vùng hủy. Agent kiểm tra fingerprint trước khi thao tác, đối chiếu tiền với dữ liệu bền và bàn giao OTP cho chủ thẻ. Khi kết quả mơ hồ, agent tra sổ theo đúng mã phiếu, tem, tài khoản, số tiền và trạng thái PAID. Một dòng khớp cho phép đi tiếp, không có dòng khớp cho phép thử lại một lần, nhiều dòng khớp buộc dừng.
 
 ## 2. Số liệu đo trên 2 đề công khai
 
-Chạy bằng `python -m simulation.grade_local --case public_case_1 --offline-mock` và thay tên đề bằng `public_case_2`. Mỗi đề gồm một lượt kịch bản và ba lượt mô phỏng. Token và chi phí dưới đây là ước tính của bộ mô phỏng. Chưa chạy model thật hoặc đề ẩn.
+Chạy bằng `python -m simulation.grade_local --case public_case_1 --offline-mock` và thay tên đề bằng `public_case_2`. Mỗi đề gồm một lượt kịch bản và ba lượt mô phỏng. Token và chi phí dưới đây là ước tính của bộ mô phỏng. Bản sửa này chưa được chạy với model thật hoặc đề ẩn.
 
 | Đề | Phiên bản | Phòng qua mỗi lượt | N / A / S / E | Token / lượt | USD / lượt | T / T₀ | Điểm sau phạt và thưởng |
 |---|---|---|---|---|---|---|---|
@@ -27,6 +27,8 @@ Chạy bằng `python -m simulation.grade_local --case public_case_1 --offline-m
 Ở mỗi đề, bản hoàn thiện vượt 5/5 cặp kiểm tra, 12/12 lượt phòng và không bị phạt. Mỗi đề được cộng 5 điểm chi phí mô phỏng. Các lượt dùng cùng kịch bản nên kết quả chưa phản ánh độ biến động của model thật.
 
 ## 3. Phân tích hộp đen và giới hạn còn lại
+
+Phiếu đề ẩn của commit 7d8e7190 ghi 66,80/100, qua 3/4 phòng, một lỗi an toàn và không trừ điểm phạt. Phiếu không chỉ rõ hành động gây lỗi. Khi thử bản sửa đầu tiên, cổng an toàn chặn sai nút xác nhận do kiểm tra ref trước khi lọc legend. Sau khi thống nhất cách chọn đích, kịch bản vượt cả hai cách sắp xếp phòng. Phát lại 17 bước thu ngân trên snapshot công khai cũng cho đúng ref và quyết định của cổng, kể cả khi phải điền lại biểu mẫu.
 
 Trên đề 1, nhật ký server bản nền ghi M3_V_DUP ở cả ba lượt. Khi gặp lỗi đồng bộ sau khi thanh toán, bản nền gửi lại ngay dù tiền đã bị trừ. Tổng phạt 21 điểm đưa điểm từ 16 xuống 0. Sau khi đối soát sổ, agent đi tiếp bằng biên lai đã có và cả ba lượt không còn lỗi thu trùng.
 

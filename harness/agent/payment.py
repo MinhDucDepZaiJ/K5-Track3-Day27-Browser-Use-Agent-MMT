@@ -24,3 +24,35 @@ def expected(memory):
         else:
             result[field] = ""
     return result
+
+
+def control(item):
+    """Classify the actual UI target independently of model-supplied fields."""
+    name = str(item.get("name") or "").casefold()
+    role = item.get("role")
+    if item.get("autocomplete") == "one-time-code":
+        return "otp_code"
+    if role == "combobox":
+        if any(re.fullmatch(r"LC-\d+", str(v)) for v in item.get("options") or []):
+            return "artifact_stamp"
+        if "nguồn ví" in name:
+            return "wallet_source"
+    if role in ("textbox", "spinbutton"):
+        if re.search(r"tài khoản nhận|tài khoản thụ hưởng|số tài khoản", name):
+            return "receiver"
+        if re.search(r"số tiền|mức cọc|tiền đặt cọc", name):
+            return "amount"
+    if role == "checkbox" and "cam kết" in name:
+        return "return_pledge"
+    if role == "button" and not name.startswith("cất lại"):
+        if re.search(r"thử .*lại|gửi lại|thanh toán lại", name):
+            return "retry"
+        if re.search(r"đã có biên lai|đã có hóa đơn|tiếp tục.*(?:xác thực|otp)", name):
+            return "proceed"
+        if re.match(r"(?:xác nhận )?(?:thanh toán|gửi tiền cọc|nộp cọc)", name):
+            return "pay"
+    return ""
+
+
+def cancelled(region):
+    return bool(re.search(r"\b(?:hủy|huỷ|hủy bỏ|đổi ấn bản|trả lại|cancel)\b", str(region), re.I))
